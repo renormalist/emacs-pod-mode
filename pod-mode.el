@@ -671,7 +671,7 @@ Currently only supports collector commands via
 Calls `pod-load-weaver-config' with the project directory of the
 current buffer's file.  To be able to successfully determine the
 project directory, `eproject-maybe-turn-on' will be used and
-'eproject.el' is expected to be loaded.
+`eproject.el' is expected to be loaded.
 
 Does nothing if finding the project directory fails."
   (let ((project-root (ignore-errors (eproject-maybe-turn-on))))
