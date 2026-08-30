@@ -1,3 +1,5 @@
+;; -*- lexical-binding: t; -*-
+
 ;;; pod-mode.el --- Major mode for editing .pod-files
 
 ;;; POD is the Plain Old Documentation format of Perl.
@@ -75,7 +77,7 @@
 
 ;;; Code:
 
-(require 'cl)
+(require 'cl-lib)
 
 (defgroup pod-mode nil
   "Mode for editing POD files"
@@ -201,16 +203,15 @@ escapes."
 (defvar pod-mode-hook nil
   "List of functions to be called when activating `pod-mode'.")
 
-;;; Version: 1.01
-(defvar pod-version "1.01"
+(defvar pod-version "1.04"
   "Version of POD mode.")
 
 (let* ((head-sizes '(1.9 1.7 1.5 1.3))
-       (heads (loop for i from 1 to (length head-sizes) collect
+       (heads (cl-loop for i from 1 to (length head-sizes) collect
                     (cons i (nth (- i 1) head-sizes)))))
   (defconst pod-font-lock-keywords-1
     (append
-     (loop for (n . s) in heads collect
+     (cl-loop for (n . s) in heads collect
            (let ((head-face-name (intern (format "pod-mode-head%d-face" n)))
                  (text-face-name (intern (format "pod-mode-head%d-text-face" n))))
              (eval `(defface ,head-face-name
@@ -263,7 +264,7 @@ positions suitable to use as match data for later highlighting by
          (when (re-search-forward
                 (concat (when (> n-lt 1) "\s")
                         "\\("
-                        (apply 'concat (loop for i from 1 to n-lt collect ">"))
+                        (apply 'concat (cl-loop for i from 1 to n-lt collect ">"))
                         "\\)")
                 limit t)
            (let* ((end (match-beginning 1))
@@ -292,7 +293,7 @@ formatting code itself will be highlighted using
 
 (defconst pod-font-lock-keywords-3
   (append pod-font-lock-keywords-2
-          (loop for code in '("C" "F" "X" "Z" "S")
+          (cl-loop for code in '("C" "F" "X" "Z" "S")
                 collect (pod-keyword-for-simple-code
                          code 'pod-mode-formatting-code-face))
           (list
@@ -335,11 +336,11 @@ additional pod commands."
     (save-excursion
       (save-match-data
         (goto-char (point-min))
-        (loop while (re-search-forward
+        (cl-loop while (re-search-forward
                      (format "^=%s\s+\\(.*\\)$"
                              (regexp-opt
                               (append
-                               (loop for i from 1 to 4
+                               (cl-loop for i from 1 to 4
                                      collect (format "head%d" i))
                                '("item")
                                section-keywords)))
@@ -544,7 +545,7 @@ the POD defaults."
   (setq outline-regexp
         (format "=%s\s"
          (regexp-opt
-          (append (loop for i from 1 to 4 collect (format "head%d" i))
+          (append (cl-loop for i from 1 to 4 collect (format "head%d" i))
                   '("item") sections))))
   (make-local-variable 'outline-level)
   (setq outline-level
@@ -572,7 +573,7 @@ the POD defaults."
         `((nil ,(format "^=%s\s+\\(.*\\)"
                         (regexp-opt
                          (append
-                          (loop for i from 1 to 4 collect (format "head%d" i))
+                          (cl-loop for i from 1 to 4 collect (format "head%d" i))
                           '("item") sections)))
                1))))
 
@@ -585,15 +586,15 @@ Also updates `pod-weaver-section-keywords', `outline-regexp', and
   (let ((collectors-by-replacement))
     (save-match-data
       (setf pod-weaver-section-keywords
-            (loop for col in collectors
+            (cl-loop for col in collectors
                   with cmd with new-cmd with new-name
                   do (progn
-                       (setq cmd (getf col 'command)
-                             new-cmd (getf col 'new_command)
+                       (setq cmd (cl-getf col 'command)
+                             new-cmd (cl-getf col 'new_command)
                              new-name (symbol-name new-cmd))
-                       (let ((pos (loop for i in collectors-by-replacement do
+                       (let ((pos (cl-loop for i in collectors-by-replacement do
                                         (when (equal (car i) new-cmd)
-                                          (return i)))))
+                                          (cl-return i)))))
                          (if (not pos)
                              (push (list new-cmd cmd) collectors-by-replacement)
                            (setcdr (last pos) (list cmd)))))
@@ -628,7 +629,8 @@ Also updates `pod-weaver-section-keywords', `outline-regexp', and
               collectors-by-replacement)
       pod-font-lock-keywords))
     (setq font-lock-mode-major-mode nil)
-    (font-lock-fontify-buffer)))
+    (font-lock-flush)
+    (font-lock-ensure)))
 
 (defun pod-enable-weaver-features (buffer weaver-config)
   "Enable support for Pod::Weaver features.
@@ -640,7 +642,7 @@ WEAVER-CONFIG is a structure as returned by
 Currently only supports collector commands via
 `pod-enable-weaver-collector-keywords'."
   (with-current-buffer buffer
-    (pod-enable-weaver-collector-keywords (getf weaver-config 'collectors))
+    (pod-enable-weaver-collector-keywords (cl-getf weaver-config 'collectors))
     (message "Pod::Weaver keywords loaded.")))
 
 (defun pod-load-weaver-config (dir)
@@ -671,7 +673,7 @@ Currently only supports collector commands via
 Calls `pod-load-weaver-config' with the project directory of the
 current buffer's file.  To be able to successfully determine the
 project directory, `eproject-maybe-turn-on' will be used and
-'eproject.el' is expected to be loaded.
+`eproject.el' is expected to be loaded.
 
 Does nothing if finding the project directory fails."
   (let ((project-root (ignore-errors (eproject-maybe-turn-on))))
