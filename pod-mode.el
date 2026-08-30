@@ -628,7 +628,8 @@ Also updates `pod-weaver-section-keywords', `outline-regexp', and
               collectors-by-replacement)
       pod-font-lock-keywords))
     (setq font-lock-mode-major-mode nil)
-    (font-lock-fontify-buffer)))
+    (font-lock-flush)
+    (font-lock-ensure)))
 
 (defun pod-enable-weaver-features (buffer weaver-config)
   "Enable support for Pod::Weaver features.
